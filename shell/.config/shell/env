@@ -1,0 +1,64 @@
+# XDG base directories
+export XDG_CONFIG_HOME="${HOME}/.config"
+export XDG_DATA_HOME="${HOME}/.local/share"
+export XDG_STATE_HOME="${HOME}/.local/state"
+export XDG_CACHE_HOME="${HOME}/.cache"
+
+# XDG_RUNTIME_DIR: common on Linux, missing on macOS
+if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+  if [ "$(uname -s)" = "Darwin" ]; then
+    export XDG_RUNTIME_DIR="${TMPDIR%/}"
+  else
+    uid="$(id -u 2>/dev/null || echo 1000)"
+    if [ -d "/run/user/${uid}" ]; then
+      export XDG_RUNTIME_DIR="/run/user/${uid}"
+    else
+      export XDG_RUNTIME_DIR="${XDG_CACHE_HOME}/runtime"
+      mkdir -p "${XDG_RUNTIME_DIR}"
+    fi
+  fi
+fi
+
+# ensure XDG directories exist
+mkdir -p \
+  "${XDG_CONFIG_HOME}" \
+  "${XDG_DATA_HOME}" \
+  "${XDG_STATE_HOME}" \
+  "${XDG_CACHE_HOME}"
+
+# less
+export LESSHISTFILE="${XDG_STATE_HOME}/less/history"
+mkdir -p "$(dirname "${LESSHISTFILE}")"
+
+# zsh
+export ZSH_CACHE_DIR="${XDG_CACHE_HOME}/zsh"
+mkdir -p "${ZSH_CACHE_DIR}"
+
+export HISTFILE="${XDG_STATE_HOME}/zsh/history"
+mkdir -p "$(dirname "${HISTFILE}")"
+
+# starship
+export STARSHIP_CONFIG="${XDG_CONFIG_HOME}/starship/config.toml"
+mkdir -p "$(dirname "${STARSHIP_CONFIG}")"
+
+# wakatime
+export WAKATIME_HOME="${XDG_CONFIG_HOME}/wakatime"
+mkdir -p "${WAKATIME_HOME}"
+
+# node
+export NODE_REPL_HISTORY="${XDG_STATE_HOME}/node/history"
+mkdir -p "$(dirname "${NODE_REPL_HISTORY}")"
+
+# PATH (no duplicates)
+path_prepend() {
+  [ -d "$1" ] || return 0
+  case ":$PATH:" in
+    *":$1:"*) ;;
+    *) PATH="$1:$PATH" ;;
+  esac
+}
+
+path_prepend "${HOME}/.local/bin"
+path_prepend "/usr/local/bin"
+path_prepend "/opt/homebrew/bin"   # macOS Apple Silicon common
+export PATH
