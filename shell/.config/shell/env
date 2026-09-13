@@ -1,22 +1,41 @@
 # XDG base directories
-export XDG_CONFIG_HOME="${HOME}/.config"
-export XDG_DATA_HOME="${HOME}/.local/share"
-export XDG_STATE_HOME="${HOME}/.local/state"
-export XDG_CACHE_HOME="${HOME}/.cache"
+case "${XDG_CONFIG_HOME:-}" in
+  /*) ;;
+  *) XDG_CONFIG_HOME="${HOME}/.config" ;;
+esac
+case "${XDG_DATA_HOME:-}" in
+  /*) ;;
+  *) XDG_DATA_HOME="${HOME}/.local/share" ;;
+esac
+case "${XDG_STATE_HOME:-}" in
+  /*) ;;
+  *) XDG_STATE_HOME="${HOME}/.local/state" ;;
+esac
+case "${XDG_CACHE_HOME:-}" in
+  /*) ;;
+  *) XDG_CACHE_HOME="${HOME}/.cache" ;;
+esac
+case "${XDG_BIN_HOME:-}" in
+  /*) ;;
+  *) XDG_BIN_HOME="${HOME}/.local/bin" ;;
+esac
+export XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME XDG_BIN_HOME
 
-# XDG_RUNTIME_DIR: common on Linux, missing on macOS
+# XDG_RUNTIME_DIR: common on Linux, provided through TMPDIR on macOS
 if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+  uid="$(id -u)"
   if [ "$(uname -s)" = "Darwin" ]; then
     export XDG_RUNTIME_DIR="${TMPDIR%/}"
+  elif [ -d "/run/user/${uid}" ]; then
+    export XDG_RUNTIME_DIR="/run/user/${uid}"
   else
-    uid="$(id -u 2>/dev/null || echo 1000)"
-    if [ -d "/run/user/${uid}" ]; then
-      export XDG_RUNTIME_DIR="/run/user/${uid}"
-    else
-      export XDG_RUNTIME_DIR="${XDG_CACHE_HOME}/runtime"
-      mkdir -p "${XDG_RUNTIME_DIR}"
-    fi
+    runtime_base="${TMPDIR:-/tmp}"
+    export XDG_RUNTIME_DIR="${runtime_base%/}/runtime-${uid}"
+    mkdir -p "${XDG_RUNTIME_DIR}"
+    chmod 700 "${XDG_RUNTIME_DIR}"
+    unset runtime_base
   fi
+  unset uid
 fi
 
 # ensure XDG directories exist
@@ -24,30 +43,96 @@ mkdir -p \
   "${XDG_CONFIG_HOME}" \
   "${XDG_DATA_HOME}" \
   "${XDG_STATE_HOME}" \
-  "${XDG_CACHE_HOME}"
+  "${XDG_CACHE_HOME}" \
+  "${XDG_BIN_HOME}"
+
+# homebrew
+export HOMEBREW_CACHE="${XDG_CACHE_HOME}/homebrew"
+export HOMEBREW_LOGS="${XDG_STATE_HOME}/homebrew/logs"
+export HOMEBREW_NO_ANALYTICS=1
+
+# nvidia
+export CUDA_CACHE_PATH="${XDG_CACHE_HOME}/nvidia/ComputeCache"
+
+# gnupg
+export GNUPGHOME="${XDG_DATA_HOME}/gnupg"
 
 # less
 export LESSHISTFILE="${XDG_STATE_HOME}/less/history"
-mkdir -p "$(dirname "${LESSHISTFILE}")"
 
 # zsh
 export ZSH_CACHE_DIR="${XDG_CACHE_HOME}/zsh"
-mkdir -p "${ZSH_CACHE_DIR}"
-
 export HISTFILE="${XDG_STATE_HOME}/zsh/history"
-mkdir -p "$(dirname "${HISTFILE}")"
+export ZDOTDIR="${ZDOTDIR:-${XDG_CONFIG_HOME}/zsh}"
+export ZIM_HOME="${XDG_DATA_HOME}/zim"
+export ZIM_CONFIG_FILE="${ZDOTDIR}/.zimrc"
+mkdir -p "${ZSH_CACHE_DIR}" "$(dirname "${HISTFILE}")"
 
-# starship
-export STARSHIP_CONFIG="${XDG_CONFIG_HOME}/starship/config.toml"
-mkdir -p "$(dirname "${STARSHIP_CONFIG}")"
-
-# wakatime
-export WAKATIME_HOME="${XDG_CONFIG_HOME}/wakatime"
-mkdir -p "${WAKATIME_HOME}"
 
 # node
 export NODE_REPL_HISTORY="${XDG_STATE_HOME}/node/history"
-mkdir -p "$(dirname "${NODE_REPL_HISTORY}")"
+
+# npm
+export NPM_CONFIG_USERCONFIG="${XDG_CONFIG_HOME}/npm/npmrc"
+export NPM_CONFIG_CACHE="${XDG_CACHE_HOME}/npm"
+# Some npm ecosystem tools read only the lowercase spelling.
+export npm_config_userconfig="${NPM_CONFIG_USERCONFIG}"
+export npm_config_cache="${NPM_CONFIG_CACHE}"
+unset NPM_CONFIG_TMP npm_config_tmp
+
+# pnpm
+export PNPM_HOME="${XDG_DATA_HOME}/pnpm"
+
+# docker
+export DOCKER_CONFIG="${XDG_CONFIG_HOME}/docker"
+
+# portless
+export PORTLESS_STATE_DIR="${XDG_STATE_HOME}/portless"
+
+# aws-cli
+export AWS_CONFIG_FILE="${XDG_CONFIG_HOME}/aws/config"
+export AWS_SHARED_CREDENTIALS_FILE="${XDG_CONFIG_HOME}/aws/credentials"
+
+# bun
+export BUN_INSTALL="${XDG_DATA_HOME}/bun"
+export BUN_INSTALL_CACHE_DIR="${XDG_CACHE_HOME}/bun"
+export BUN_INSTALL_GLOBAL_DIR="${XDG_DATA_HOME}/bun/install/global"
+export BUN_INSTALL_BIN="${XDG_BIN_HOME}"
+
+# claude code
+export CLAUDE_CONFIG_DIR="${XDG_CONFIG_HOME}/claude"
+export CLAUDE_CODE_PLUGIN_CACHE_DIR="${XDG_DATA_HOME}/claude/plugins"
+export CLAUDE_CODE_DEBUG_LOGS_DIR="${XDG_STATE_HOME}/claude/debug"
+export CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION="false"
+export CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY="1"
+export CLAUDE_CODE_DISABLE_AUTO_MEMORY="1"
+export CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL="1"
+export CLAUDE_CODE_SEND_FEEDBACK="0"
+export DISABLE_FEEDBACK_COMMAND="1"
+export DISABLE_ERROR_REPORTING="1"
+export DISABLE_TELEMETRY="1"
+export DO_NOT_TRACK="1"
+
+# openviking
+export OPENVIKING_CLI_CONFIG_FILE="${XDG_CONFIG_HOME}/agents/openviking/ovcli.conf"
+export OPENVIKING_CONFIG_FILE="${XDG_CONFIG_HOME}/agents/openviking/ov.conf"
+export OPENVIKING_URL="http://127.0.0.1:1933"
+export OPENVIKING_HOME="${XDG_STATE_HOME}/openviking"
+export OPENVIKING_DEBUG_LOG="${XDG_STATE_HOME}/openviking/plugins.log"
+export OPENVIKING_RECALL_LEDGER_DIR="${XDG_STATE_HOME}/openviking/omp-recall-ledger"
+export OPENVIKING_RECALL_PEER_SCOPE="actor"
+
+# ollama
+export OLLAMA_HOST="127.0.0.1:11434"
+export OLLAMA_KEEP_ALIVE="-1"
+export OLLAMA_MODELS="${XDG_DATA_HOME}/ollama/models"
+
+# omp
+export PI_CONFIG_DIR=".config/omp"
+
+# rust
+export RUSTUP_HOME="${XDG_DATA_HOME}/rustup"
+export CARGO_HOME="${XDG_DATA_HOME}/cargo"
 
 # PATH (no duplicates)
 path_prepend() {
@@ -58,7 +143,11 @@ path_prepend() {
   esac
 }
 
-path_prepend "${HOME}/.local/bin"
 path_prepend "/usr/local/bin"
-path_prepend "/opt/homebrew/bin"   # macOS Apple Silicon common
+path_prepend "/opt/homebrew/bin"
+path_prepend "${XDG_DATA_HOME}/fnm"
+path_prepend "${PNPM_HOME}/bin"
+path_prepend "${CARGO_HOME}/bin"
+path_prepend "${BUN_INSTALL}/bin"
+path_prepend "${XDG_BIN_HOME}"
 export PATH
