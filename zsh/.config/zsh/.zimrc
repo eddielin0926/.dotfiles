@@ -32,8 +32,8 @@ zmodule duration-info
 zmodule git-info
 # Formats the current working directory for prompts.
 zmodule prompt-pwd
-# A heavily reduced, ASCII-only version of the Spaceship and Starship prompts.
-zmodule asciiship
+# Local prompt theme. Uses the three modules above.
+zmodule ${ZDOTDIR}/themes/myship
 
 #
 # Completion
