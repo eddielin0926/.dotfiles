@@ -1,1 +1,9 @@
-worktree-path = "../{{ branch | sanitize }}"
+# For a bare repo at `<wrapper>/.git`, place worktrees at `<wrapper>/<branch>`.
+worktree-path = "{{ repo_path }}/../{{ branch | sanitize }}"
+
+[pre-start]
+copy-ignored = "wt step copy-ignored --require-include"
+
+[aliases]
+s = "wt switch {{ args }}"
+sc = "{% if remote %}git fetch {{ remote }} +refs/heads/{{ default_branch }}:refs/remotes/{{ remote }}/{{ default_branch }} && wt switch --create --base={{ remote ~ '/' ~ default_branch }} {{ args }}{% else %}wt switch --create {{ args }}{% endif %}"
