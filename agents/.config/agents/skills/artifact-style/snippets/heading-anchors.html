@@ -1,0 +1,113 @@
+<!-- ===========================================================================
+     HEADING ANCHORS — a link affordance on every heading, click to copy the
+     deep link. Self-contained and reusable: paste the <style> and <script>.
+
+     WHAT IT DOES
+       • appends a link icon to every h2/h3/h4 that has an id, inside
+         [data-toc-source] (the same root the TOC snippet reads)
+       • hidden until the heading is hovered, but always reachable by keyboard
+         and revealed on focus
+       • click copies the absolute URL with the fragment, updates the address
+         bar without jumping, and confirms inline for a moment
+
+     CLIPBOARD: navigator.clipboard is not guaranteed inside a sandboxed
+     iframe — the permission can be withheld with no warning — so there is a
+     execCommand fallback, and the icon still works as a plain anchor if both
+     fail. Never assume the async clipboard API is available here.
+
+     REQUIRES from tokens.css:
+       --accent --text-3 --ok --fs-xs --font-ui
+     ======================================================================== -->
+
+<style>
+.prose .heading-anchor {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.35em;
+  color: var(--text-3);
+  opacity: 0;
+  text-decoration: none;
+  font-weight: 400;
+  vertical-align: middle;
+  transition: opacity 0.15s, color 0.15s;
+}
+.prose :is(h2, h3, h4):hover .heading-anchor,
+.prose .heading-anchor:focus-visible { opacity: 1; }
+.prose .heading-anchor:hover { color: var(--accent); }
+.prose .heading-anchor svg {
+  width: 0.7em;
+  height: 0.7em;
+  display: block;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Inline confirmation — no toast, no layout shift beyond the word itself. */
+.prose .heading-anchor[data-copied="true"] { opacity: 1; color: var(--ok); }
+.prose .heading-anchor[data-copied="true"]::after {
+  content: "Copied";
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+  margin-left: 0.4em;
+}
+@media (hover: none) {
+  .prose .heading-anchor { opacity: 1; }   /* touch has no hover to reveal it */
+}
+</style>
+
+<script>
+(function () {
+  var root = document.querySelector('[data-toc-source]') || document;
+  var heads = root.querySelectorAll('h2[id], h3[id], h4[id]');
+  if (!heads.length) return;
+
+  var ICON = '<svg viewBox="0 0 24 24" aria-hidden="true">'
+           + '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5"/>'
+           + '<path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.5-1.5"/>'
+           + '</svg>';
+
+  function copy(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-9999px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      ok ? resolve() : reject();
+    });
+  }
+
+  heads.forEach(function (h) {
+    var a = document.createElement('a');
+    a.className = 'heading-anchor';
+    a.href = '#' + h.id;
+    a.innerHTML = ICON;
+    a.setAttribute('aria-label', 'Copy link to "' + h.textContent.trim() + '"');
+    h.appendChild(a);
+
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var url = location.href.split('#')[0] + '#' + h.id;
+      copy(url).then(function () {
+        a.setAttribute('data-copied', 'true');
+        setTimeout(function () { a.removeAttribute('data-copied'); }, 1400);
+      }).catch(function () {
+        // Clipboard refused — fall back to plain navigation.
+        location.hash = h.id;
+      });
+      // Update the address bar without the jump a hash assignment causes.
+      if (history.replaceState) history.replaceState(null, '', '#' + h.id);
+    });
+  });
+})();
+</script>

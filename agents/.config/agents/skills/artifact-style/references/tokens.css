@@ -1,0 +1,195 @@
+/* ============================================================================
+   Artifact design tokens — values only. Structure lives in patterns.css.
+   Edit THIS FILE to change the look.
+
+   Typographic rhythm (sizes, leading, vertical spacing) is owned by Tailwind
+   Typography's `prose`, NOT by these tokens. What lives here is colour,
+   layout width, the shell spacing scale, and the font families.
+
+   Two theme blocks only: light on bare :root, dark opt-in. See the note above
+   the dark block before adding a prefers-color-scheme query.
+
+   Requires, in the artifact:
+     <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?\
+family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400\
+&family=IBM+Plex+Mono:wght@400;500&display=swap">
+   ========================================================================== */
+
+/* --- Light palette: the complete set, defined on BARE :root -----------------
+   Every token gets its first definition here. The default "system" theme
+   stamps no attribute on the root element, so a token defined only inside a
+   media query or a [data-theme] block resolves to nothing for most viewers.
+   -------------------------------------------------------------------------- */
+:root {
+  /* Surfaces, back to front. Neutrals carry a slight blue bias toward the
+     accent, so the greys read as chosen rather than inherited. */
+  --bg:            #fbfbfc;  /* page ground — must be painted onto body */
+  --surface:       #ffffff;  /* panels, table bodies */
+  --surface-2:     #f2f3f6;  /* table headers, code blocks, inset wells */
+  --surface-3:     #e8eaef;  /* hover states */
+
+  /* Lines */
+  --border:        #e2e4ea;
+  --border-strong: #c4c7d1;
+
+  /* Text, descending in emphasis */
+  --text:          #14151a;
+  --text-2:        #52555f;
+  --text-3:        #6f727b;
+  --text-on-accent:#ffffff;
+
+  /* Accent — ONE accent, aligned with --series-1 so page and charts read as
+     one system. Replace this pair (and series-1) to rebrand. */
+  --accent:        #2a78d6;
+  --accent-weak:   #e7f0fb;
+
+  /* Semantic — real status only, never mood. Deliberately distinct from the
+     categorical slots so a status colour never impersonates a series. */
+  --ok:            #0ca30c;
+  --ok-weak:       #e5f5e5;
+  --warn:          #9a6b12;
+  --warn-weak:     #f8eeda;
+  --danger:        #d03b3b;
+  --danger-weak:   #fbeaea;
+
+  /* Categorical chart series. Validated with the dataviz palette validator in
+     BOTH modes: lightness band, chroma floor, CVD separation and normal-vision
+     floor all PASS. Use in order; never reorder or cycle. A 7th series is not
+     a new hue — fold it into "Other" or facet the chart.
+     Light mode WARNs on contrast for slots 3/4/5, which obligates the direct
+     labels that patterns.css provides. */
+  --series-1: #2a78d6;  /* blue, doubles as the accent */
+  --series-2: #eb6834;  /* orange  */
+  --series-3: #1baf7a;  /* aqua    */
+  --series-4: #eda100;  /* yellow  */
+  --series-5: #e87ba4;  /* magenta */
+  --series-6: #008300;  /* green   */
+
+
+  /* Syntax highlighting. highlight.js ships its themes as stylesheets, which
+     the Artifact CSP will not load from a CDN — so the script comes from
+     cdnjs and the theme is these tokens. That is the better trade anyway:
+     highlighting then follows the three-state theme like everything else.
+     All fourteen values clear 4.5:1 against their own code surface. */
+  --syn-comment: #6b6f78;
+  --syn-keyword: #7a3fbd;
+  --syn-string:  #0a6e3d;
+  --syn-number:  #9a4a10;
+  --syn-fn:      #1f5fae;
+  --syn-attr:    #8a4b12;
+  --syn-punct:   #52555f;
+
+  /* ---- Non-colour tokens: identical in both themes, defined once --------- */
+
+  /* Layout. --content-w IS the measure: the article track and the text column
+     are the same width, so prose fills the column edge to edge and the right
+     edge stays uniform down the page. Do NOT add a separate max-width to
+     paragraphs — prose capped narrower than its track is what produces a
+     ragged "early break" against full-width tables and figures.
+
+     The ARTICLE is centred in the viewport, not the article+rail group. That
+     needs symmetric gutters, so the rail only appears once the viewport can
+     afford one on each side:
+       608 + 2x(40 gap + 192 rail) + 48 page padding = 1120px exactly.
+     Change --content-w and the 1120px breakpoint must move with it, in BOTH
+     patterns.css and snippets/toc.html — the media queries AND the matchMedia
+     call in the TOC script. */
+  --content-w: 608px;   /* ~76 characters at prose base (16px) */
+  --narrow-w:  600px;   /* single-column cap below the rail breakpoint */
+  --toc-w:     192px;
+  --rail-gap:  40px;
+
+  /* Spacing for the shell — the TOC, the masthead, figures. Prose supplies its
+     own vertical rhythm and does not read these. */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 72px;
+
+  --fs-xs: 12px;
+  --fs-sm: 13.5px;
+
+  /* Section rhythm. A section rule belongs to the section BELOW it, so the
+     space above the rule is deliberately larger than the space beneath —
+     roughly 3:1. Both the masthead rule and every h2 rule use this same pair,
+     so the page keeps one rhythm. These are the two knobs to turn if sections
+     feel too loose or too tight; nothing else needs touching. */
+  --rule-gap-above: 56px;
+  --rule-gap-below: 20px;
+
+  /* Families. Three roles, deliberately split:
+       content -> Literata, a variable serif with an optical-size axis, used
+                  for both headings and body so the article reads as one voice;
+       chrome  -> a system sans for the rail, table headers, buttons and
+                  legends, keeping navigation visibly distinct from content;
+       code    -> IBM Plex Mono.
+     The sans is a system stack, so the page loads exactly two webfont
+     families. Real fallbacks throughout: a blocked load degrades, not breaks. */
+  --font-display: Literata, Georgia, "Iowan Old Style", "Palatino Linotype",
+                  "Times New Roman", serif;
+  --font: Literata, Georgia, "Iowan Old Style", "Palatino Linotype",
+          "Times New Roman", serif;
+  --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+             "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo,
+               Consolas, "Liberation Mono", monospace;
+
+  --radius:    6px;
+  --radius-sm: 3px;
+}
+
+/* --- Dark, opt-in only -----------------------------------------------------
+   LIGHT IS THE DEFAULT, and what makes it the default is the ABSENCE of a
+   `prefers-color-scheme` block: a reader whose OS is dark still gets the light
+   palette unless something stamps data-theme="dark" on the root element.
+
+   To follow the operating system instead, add back:
+
+     @media (prefers-color-scheme: dark) {
+       :root:not([data-theme="light"]) { ...the same dark values... }
+     }
+
+   That reintroduces a THIRD state — "system", which stamps no attribute — and
+   with it the classic bug: a token defined only inside the media query
+   resolves to nothing there. Every token must stay declared on bare :root
+   first either way, which is why the light block above is complete.
+   -------------------------------------------------------------------------- */
+:root[data-theme="dark"] {
+  --bg:            #101116;
+  --surface:       #17181e;
+  --surface-2:     #1f2027;
+  --surface-3:     #292b33;
+  --border:        #2a2c34;
+  --border-strong: #444753;
+  --text:          #f1f2f5;
+  --text-2:        #a6a9b3;
+  --text-3:        #7c7f8b;
+  --text-on-accent:#08101c;
+  --accent:        #3987e5;
+  --accent-weak:   #16233a;
+  --ok:            #0ca30c;
+  --ok-weak:       #12240f;
+  --warn:          #dcad5a;
+  --warn-weak:     #2a2212;
+  --danger:        #e66767;
+  --danger-weak:   #2e1818;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #008300;
+
+  --syn-comment: #868a95;
+  --syn-keyword: #c9a2f5;
+  --syn-string:  #6fc793;
+  --syn-number:  #f0a06a;
+  --syn-fn:      #79b8ff;
+  --syn-attr:    #e8b075;
+  --syn-punct:   #a6a9b3;
+}

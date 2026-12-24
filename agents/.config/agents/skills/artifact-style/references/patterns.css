@@ -1,0 +1,401 @@
+/* ============================================================================
+   Artifact structural patterns. Paste AFTER tokens.css.
+
+   Typographic rhythm belongs to Tailwind Typography (`prose`). This file only:
+     1. builds the page shell (grid, masthead, rail),
+     2. bridges prose to the design tokens via --tw-prose-*,
+     3. styles what prose does not cover (citations, charts, callouts),
+     4. provides bare-element fallbacks for when the CDN does not load.
+
+   SPECIFICITY NOTE — the whole file depends on this: Tailwind Typography
+   selectors are written `.prose :where(h2)...`, and `:where()` contributes
+   ZERO specificity, so every prose rule lands at (0,1,0). Therefore:
+     • a bare `h2 { }` at (0,0,1) LOSES to prose  -> safe as a fallback
+     • a `.prose h2 { }` at (0,1,1) BEATS prose   -> use to override
+   Fallbacks below are deliberately bare so prose supersedes them on load.
+   ========================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.6;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --- Page shell ------------------------------------------------------------
+   Two tracks: the article, and the sticky TOC rail. The rail is chrome, not
+   content — article content is ALWAYS one column.
+   minmax(0, …) plus `.article { min-width: 0 }` is what stops a wide table
+   from forcing the whole grid to overflow.
+
+   THE ARTICLE IS CENTRED IN THE VIEWPORT, not the article+rail group. Three
+   tracks with symmetric 1fr gutters put the article dead centre; the rail
+   lives in the right gutter and hugs the article via justify-self:start, so
+   it stays beside the text at any screen width instead of drifting away.
+   (Centring the two-track group instead is what pushes the article off-centre
+   by half the rail width — a common and very visible mistake.)
+   -------------------------------------------------------------------------- */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--content-w)) minmax(0, 1fr);
+  column-gap: var(--rail-gap);
+  padding-inline: var(--s-5);
+  padding-block: var(--s-7);
+}
+.article { grid-column: 2; min-width: 0; }
+.toc     { grid-column: 3; width: var(--toc-w); justify-self: start; }
+
+/* The article track IS the measure. Never add a separate max-width to
+   paragraphs: prose text capped narrower than the track is what produces a
+   ragged right edge against full-width tables and figures. */
+.prose { max-width: none; }
+
+/* --- Prose bridge ----------------------------------------------------------
+   Map prose's own custom properties onto the design tokens. Because these are
+   plain CSS variables, they re-resolve automatically in every theme state —
+   so `prose-invert` and Tailwind's `dark:` variant are NOT needed, and the
+   three-state theming in tokens.css keeps working untouched.
+   -------------------------------------------------------------------------- */
+.prose {
+  --tw-prose-body:          var(--text);
+  --tw-prose-headings:      var(--text);
+  --tw-prose-lead:          var(--text-2);
+  --tw-prose-links:         var(--accent);
+  --tw-prose-bold:          var(--text);
+  --tw-prose-counters:      var(--text-3);
+  --tw-prose-bullets:       var(--border-strong);
+  --tw-prose-hr:            var(--border);
+  --tw-prose-quotes:        var(--text);
+  --tw-prose-quote-borders: var(--border-strong);
+  --tw-prose-captions:      var(--text-2);
+  --tw-prose-kbd:           var(--text);
+  --tw-prose-code:          var(--text);
+  --tw-prose-pre-code:      var(--text);
+  --tw-prose-pre-bg:        var(--surface-2);
+  --tw-prose-th-borders:    var(--border-strong);
+  --tw-prose-td-borders:    var(--border);
+  font-family: var(--font);
+}
+
+/* Headings: the display grotesque, tight, and unmistakable. */
+.prose :is(h1, h2, h3, h4) {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;   /* Literata is a serif — tighten less than a grotesque */
+  text-wrap: balance;
+}
+/* Section separation — the rule plus the asymmetric gap around it are what
+   make a long document scannable. The rule sits close to the heading it
+   introduces and far from the text it follows, so it reads as the start of
+   something rather than a horizontal divider floating between two blocks. */
+.prose h2 {
+  margin-top: var(--rule-gap-above);
+  padding-top: var(--rule-gap-below);
+  border-top: 1px solid var(--border);
+  scroll-margin-top: var(--s-4);
+}
+.prose h3 { margin-top: var(--s-6); scroll-margin-top: var(--s-4); }
+/* The first heading must not draw a section rule — the masthead already closed
+   with one, and two rules with a gap between them read as an empty section.
+   Use :first-of-type, NOT :first-child: the masthead <header> is the first
+   child of .prose, so `section:first-child` silently matches nothing. */
+.prose > section:first-of-type > h2:first-child,
+.prose > h2:first-of-type { margin-top: 0; border-top: 0; padding-top: 0; }
+
+.prose :is(code, pre, kbd, samp) { font-family: var(--font-mono); }
+.prose :not(pre) > code {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.1em 0.35em;
+  font-weight: 400;
+}
+.prose :not(pre) > code::before,
+.prose :not(pre) > code::after { content: none; }  /* prose adds backticks */
+/* Code is not prose. Prose gives `pre` its body leading (1.75), which makes a
+   listing look sparse and airy — code wants tight, even lines so the eye can
+   scan indentation. Override leading and size explicitly. */
+.prose pre {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  font-size: 0.82em;
+  line-height: 1.5;
+  padding: var(--s-4) var(--s-5);
+}
+.prose pre code { line-height: inherit; font-size: inherit; }
+
+/* Tables: clean uppercase header, hairline rows, short cells.
+
+   Prose zeroes the OUTER padding — `td:first-child { padding-left: 0 }` and
+   `td:last-child { padding-right: 0 }` — so a bare table's text lines up with
+   the prose column. Inside a bordered .table-wrap that reads as broken: the
+   first cell sits flush against the border. One uniform padding rule fixes it,
+   because `.prose :is(th, td)` is (0,1,1) and beats prose's (0,1,0). */
+.prose table { width: 100%; background: var(--surface); }
+.prose :is(th, td) { padding: var(--s-3) var(--s-4); }
+.prose thead th {
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-2);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+.prose tbody td { vertical-align: top; }
+.prose tbody tr:hover { background: var(--surface-2); }
+.prose :is(td, th).num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* A table that has to scroll has too many columns or too much prose in a cell.
+   This wrapper is a safety net, not a licence. */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-block: var(--s-6);
+}
+.table-wrap > table { margin: 0; }
+
+/* --- Masthead — quiet by rule: title, one line, one rule ------------------- */
+/* The masthead rule uses the same pair, mirrored: it closes the title block,
+   so the tighter gap is above it and the larger one below. --border-strong,
+   not --border, because this break outranks a section break. */
+.masthead {
+  border-bottom: 1px solid var(--border-strong);
+  padding-bottom: var(--rule-gap-below);
+  margin-bottom: var(--rule-gap-above);
+}
+.prose .masthead :is(h1, p) { margin: 0; }
+.prose .masthead p {
+  color: var(--text-2);
+  margin-top: var(--s-3);
+  font-size: 1.05em;
+  line-height: 1.5;
+}
+
+/* --- Figures and charts ---------------------------------------------------- */
+.prose figure { margin-block: var(--s-6); }
+.prose figure svg { display: block; width: 100%; height: auto; max-width: 100%; }
+.prose figcaption {
+  color: var(--text-2); font-size: var(--fs-sm); margin-top: var(--s-3);
+  font-family: var(--font-ui);   /* matches the "Figure n." label below */
+}
+/* Chart text is chrome, so it takes the sans — and always a theme token, never
+   the series colour. */
+.prose figure svg text { font-family: var(--font-ui); }
+.axis-label { fill: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+.cat  { fill: var(--text-2); font-size: 12.5px; text-anchor: end; }
+.val  { fill: var(--text-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.grid-line   { stroke: var(--border); stroke-width: 1; }
+.axis-line   { stroke: var(--border-strong); stroke-width: 1; }
+.thresh      { stroke: var(--text-3); stroke-width: 1; stroke-dasharray: 3 3; }
+.thresh-label{ fill: var(--text-3); font-size: 11px; text-anchor: middle; }
+
+.legend {
+  display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm); color: var(--text-2); margin-bottom: var(--s-3);
+}
+.legend span { display: inline-flex; align-items: center; gap: var(--s-2); }
+.legend i { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.swatch {
+  display: inline-block; width: 11px; height: 11px;
+  border-radius: 2px; margin-right: var(--s-2); vertical-align: -1px;
+}
+
+/* --- Mermaid ---------------------------------------------------------------
+   Artifacts render mermaid natively from a `<pre class="mermaid">` block — do
+   NOT load a mermaid library, it is already there. The renderer replaces the
+   block's text with an SVG, so the code-block chrome has to come back off or
+   the diagram sits in a grey box with a border.
+
+   DO NOT theme it with a `%%{init}%%` directive. The host applies its own
+   mermaid theme and the directive only partly survives — the classic symptom
+   is white label text stranded on the host's cream node fills.
+
+   Style the rendered SVG instead. Mermaid emits real DOM, so token-driven
+   rules win at paint time and the diagram follows all three theme states like
+   everything else on the page. `!important` is required and is not laziness:
+   mermaid writes its computed colours as inline style attributes and an
+   injected <style> block inside the SVG, both of which otherwise outrank
+   author CSS.
+
+   Labels are `<foreignObject>` HTML spans in current mermaid and plain SVG
+   `<text>` in older builds, so every label rule sets BOTH `color` and `fill`.
+   -------------------------------------------------------------------------- */
+.prose pre.mermaid,
+pre.mermaid {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-block: var(--s-6);
+  text-align: center;
+  font-family: var(--font-ui);
+  line-height: normal;
+  overflow-x: auto;
+}
+.prose pre.mermaid svg { display: block; margin-inline: auto; max-width: 100%; height: auto; }
+
+/* Nodes */
+.mermaid .node rect, .mermaid .node polygon, .mermaid .node circle,
+.mermaid .node ellipse, .mermaid .node path {
+  fill: var(--surface-2) !important;
+  stroke: var(--border-strong) !important;
+  stroke-width: 1px !important;
+}
+/* One accented terminal node: `classDef accent` in the diagram, then
+   `class NodeId accent`. Higher specificity beats the neutral rule above. */
+.mermaid .node.accent rect, .mermaid .node.accent polygon,
+.mermaid .node.accent path {
+  fill: var(--accent-weak) !important;
+  stroke: var(--accent) !important;
+}
+/* Labels — foreignObject HTML in current mermaid, <text> in older builds */
+.mermaid .nodeLabel, .mermaid .edgeLabel, .mermaid .label,
+.mermaid .cluster-label, .mermaid text, .mermaid span {
+  color: var(--text) !important;
+  fill: var(--text) !important;
+  font-family: var(--font-ui) !important;
+}
+/* Edge labels sit on the page ground, not on a white chip */
+.mermaid .edgeLabel rect, .mermaid .edgeLabel .label-container {
+  fill: var(--bg) !important;
+  background: var(--bg) !important;
+}
+.mermaid .edgeLabel foreignObject div,
+.mermaid .edgeLabel foreignObject span {
+  background: var(--bg) !important;
+  color: var(--text-2) !important;
+}
+/* Links and arrowheads */
+.mermaid .edgePath .path, .mermaid .flowchart-link, .mermaid path.messageLine0 {
+  stroke: var(--text-3) !important;
+}
+.mermaid .marker, .mermaid marker path, .mermaid .arrowheadPath {
+  fill: var(--text-3) !important;
+  stroke: var(--text-3) !important;
+}
+.mermaid .cluster rect {
+  fill: var(--surface) !important;
+  stroke: var(--border) !important;
+}
+
+
+/* --- Syntax highlighting ---------------------------------------------------
+   highlight.js from cdnjs — the SCRIPT only. Its themes ship as stylesheets,
+   which the CSP will not load from a CDN, so the theme is written here from
+   tokens and therefore follows all three theme states.
+
+     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/\
+11.9.0/highlight.min.js"></script>
+     <script>hljs.highlightAll();</script>
+
+   Mark up as <pre><code class="language-css">. The mermaid block has no
+   <code> child, so highlightAll() leaves it alone.
+   -------------------------------------------------------------------------- */
+.hljs { background: transparent; color: var(--text); }
+.hljs-comment, .hljs-quote { color: var(--syn-comment); font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal,
+.hljs-doctag, .hljs-name, .hljs-meta-keyword { color: var(--syn-keyword); }
+.hljs-string, .hljs-regexp, .hljs-addition,
+.hljs-meta-string, .hljs-template-variable { color: var(--syn-string); }
+.hljs-number, .hljs-deletion, .hljs-bullet,
+.hljs-symbol, .hljs-link { color: var(--syn-number); }
+.hljs-title, .hljs-title.function_, .hljs-section,
+.hljs-built_in, .hljs-class .hljs-title { color: var(--syn-fn); }
+.hljs-attr, .hljs-attribute, .hljs-variable, .hljs-property,
+.hljs-selector-attr, .hljs-selector-pseudo,
+.hljs-selector-class, .hljs-selector-id, .hljs-type,
+.hljs-tag { color: var(--syn-attr); }
+.hljs-punctuation, .hljs-operator, .hljs-params,
+.hljs-meta, .hljs-subst { color: var(--syn-punct); }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 600; }
+
+/* --- Citations ------------------------------------------------------------- */
+.cite {
+  font-size: 0.72em; vertical-align: super; line-height: 0; font-weight: 600;
+  color: var(--accent); text-decoration: none; padding: 0 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+.cite::before { content: "["; }
+.cite::after  { content: "]"; }
+.cite:hover   { text-decoration: underline; }
+
+.prose ol.references { counter-reset: ref; list-style: none; padding: 0; font-size: var(--fs-sm); }
+.prose ol.references > li {
+  counter-increment: ref; position: relative;
+  padding-left: var(--s-6); color: var(--text-2); scroll-margin-top: var(--s-5);
+}
+.prose ol.references > li::before {
+  content: "[" counter(ref) "]"; position: absolute; left: 0;
+  color: var(--text-3); font-variant-numeric: tabular-nums;
+}
+.prose ol.references > li::marker { content: none; }
+.prose ol.references > li:target { background: var(--accent-weak); border-radius: var(--radius-sm); }
+
+/* --- Callout — one level, no icon zoo -------------------------------------- */
+.note {
+  border-left: 2px solid var(--accent);
+  background: var(--accent-weak);
+  padding: var(--s-4) var(--s-5);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  margin-block: var(--s-6);
+}
+.prose .note > :first-child { margin-top: 0; }
+.prose .note > :last-child  { margin-bottom: 0; }
+
+/* --- Focus ----------------------------------------------------------------- */
+:is(a, button, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* --- Responsive ------------------------------------------------------------
+   Below the rail breakpoint the grid collapses to one column and the article
+   narrows to a comfortable measure, since prose drops to its base size there.
+   -------------------------------------------------------------------------- */
+@media (max-width: 1119.98px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: var(--narrow-w);
+    margin-inline: auto;
+  }
+  .article, .toc { grid-column: 1; }
+  .toc { width: auto; order: -1; margin-bottom: var(--s-6); }
+}
+@media (max-width: 640px) {
+  .page { padding-inline: var(--s-4); padding-block: var(--s-5); }
+  .prose h2 { margin-top: var(--s-6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition-duration: 0.01ms !important; }
+}
+html { scroll-behavior: smooth; }
+
+/* ============================================================================
+   FALLBACKS — bare element selectors only, so Tailwind Typography supersedes
+   every one of them the moment the CDN script finishes compiling. Their job is
+   to make the first frame readable, not to compete with prose.
+   ========================================================================== */
+h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.2; letter-spacing: -0.015em; }
+h1 { font-size: 2.1em; margin: 0 0 0.5em; }
+h2 { font-size: 1.5em; margin: 2em 0 0.7em; }
+h3 { font-size: 1.15em; margin: 1.6em 0 0.5em; }
+p, ul, ol { margin: 0 0 1em; }
+li { margin-bottom: 0.4em; }
+a { color: var(--accent); text-underline-offset: 2px; }
+pre {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: var(--s-4); overflow-x: auto;
+  font-family: var(--font-mono); font-size: var(--fs-sm);
+}
+table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+th, td { padding: var(--s-3) var(--s-4); text-align: left; }

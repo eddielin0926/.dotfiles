@@ -1,0 +1,274 @@
+<!-- ===========================================================================
+     TOC — a fumadocs-style table of contents. Self-contained and reusable:
+     paste the <style>, the <nav>, and the <script> as-is. No dependencies.
+
+     BREAKPOINTS
+       >= 1120px  docked beside the article, sticky, scroll-spied
+       640-1119   a collapsed disclosure above the article
+       < 640px    hidden entirely
+
+     WHAT IT DOES
+       • builds itself from the headings inside [data-toc-source]
+       • a vertical rail with a sliding "thumb" that SPANS every heading
+         currently on screen (fumadocs' signature behaviour — the thumb grows
+         to cover a range, it does not jump between single items)
+       • indents by heading depth
+       • keeps the active item scrolled into view within a long rail
+       • below the rail breakpoint, collapses into a disclosure whose summary
+         shows the section you are currently in
+
+     REQUIRES from tokens.css:
+       --accent --border --text --text-2 --text-3 --surface-2
+       --s-1..--s-5 --fs-xs --fs-sm --radius --radius-sm --font-ui
+
+     USAGE
+       <main class="article" data-toc-source> … <h2 id="x">…</h2> … </main>
+       then this <nav>. Headings need ids; the script skips any without one.
+     ======================================================================== -->
+
+<style>
+.toc {
+  /* The rail is chrome, so the WHOLE subtree takes the UI sans. Setting it on
+     the container and not just on .toc-title is what matters: the list links
+     inherit, and without this they silently pick up the serif body font. */
+  font-family: var(--font-ui);
+  position: sticky;
+  top: var(--s-5);
+  align-self: start;
+  max-height: calc(100vh - var(--s-7));
+  display: flex;
+  flex-direction: column;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+.toc-title {
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+  margin: 0 0 var(--s-3);
+  padding-left: var(--s-4);
+}
+
+/* The rail: a hairline track with an absolutely positioned accent thumb.
+   Animating top/height (not transform) keeps the thumb pinned to the rail. */
+.toc-rail {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.toc-rail::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 1px;
+  background: var(--border);
+}
+.toc-thumb {
+  position: absolute;
+  left: 0;
+  width: 2px;
+  margin-left: -0.5px;
+  border-radius: 1px;
+  background: var(--accent);
+  top: var(--thumb-top, 0px);
+  height: var(--thumb-height, 0px);
+  opacity: 0;
+  transition: top 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+              height 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.22s;
+}
+.toc[data-ready="true"] .toc-thumb { opacity: 1; }
+
+.toc-list { list-style: none; margin: 0; padding: 0; }
+.toc-list li { margin: 0; }
+.toc-list a {
+  display: block;
+  padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
+  color: var(--text-3);
+  text-decoration: none;
+  transition: color 0.15s;
+  overflow-wrap: break-word;
+}
+.toc-list a:hover { color: var(--text-2); }
+.toc-list a[data-active="true"] { color: var(--text); }
+
+/* Depth indentation. Only h2/h3 are listed by default; h4 is supported for
+   documents that genuinely nest that far. */
+.toc-list li[data-depth="3"] a { padding-left: var(--s-5); font-size: var(--fs-xs); }
+.toc-list li[data-depth="4"] a {
+  padding-left: calc(var(--s-5) + var(--s-3));
+  font-size: var(--fs-xs);
+}
+
+/* Disclosure chrome — hidden while the rail is docked beside the article. */
+.toc-summary { display: none; }
+
+@media (max-width: 1119.98px) {
+  .toc {
+    position: static;
+    max-height: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    padding: var(--s-3) var(--s-4);
+  }
+  .toc-title { display: none; }
+  .toc-summary {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-2);
+    cursor: pointer;
+    list-style: none;
+    font-family: var(--font-ui);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-2);
+  }
+  .toc-summary::-webkit-details-marker { display: none; }
+  .toc-summary::after {
+    content: "";
+    width: 6px; height: 6px;
+    margin-left: auto;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg) translate(-2px, -2px);
+    transition: transform 0.2s;
+  }
+  .toc details[open] > .toc-summary::after { transform: rotate(-135deg); }
+  /* The section you are currently in, shown on the collapsed trigger. */
+  .toc-current {
+    font-family: var(--font-ui);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text-3);
+  }
+  .toc details[open] .toc-current { display: none; }
+  .toc-rail { margin-top: var(--s-3); }
+}
+
+/* Phone: drop the rail altogether. Between 640px and the dock breakpoint the
+   collapsed disclosure is worth its space; on a phone it is a bar of chrome
+   sitting between the reader and the first paragraph, and the browser's own
+   find-in-page serves the same need better. */
+@media (max-width: 639.98px) {
+  .toc { display: none; }
+}
+</style>
+
+<nav class="toc" aria-labelledby="toc-title" data-toc>
+  <details class="toc-details" open>
+    <summary class="toc-summary">
+      Contents <span class="toc-current" data-toc-current></span>
+    </summary>
+    <p class="toc-title" id="toc-title">On this page</p>
+    <div class="toc-rail">
+      <span class="toc-thumb" aria-hidden="true"></span>
+      <ol class="toc-list" data-toc-list></ol>
+    </div>
+  </details>
+</nav>
+
+<script>
+(function () {
+  var nav = document.querySelector('[data-toc]');
+  var source = document.querySelector('[data-toc-source]');
+  if (!nav || !source) return;
+
+  var list = nav.querySelector('[data-toc-list]');
+  var rail = nav.querySelector('.toc-rail');
+  var current = nav.querySelector('[data-toc-current]');
+  var details = nav.querySelector('.toc-details');
+  var heads = [].slice.call(source.querySelectorAll('h2[id], h3[id], h4[id]'));
+  if (!heads.length) { nav.hidden = true; return; }
+
+  // ---- build -------------------------------------------------------------
+  var anchors = {};
+  heads.forEach(function (h) {
+    var li = document.createElement('li');
+    li.setAttribute('data-depth', h.tagName.charAt(1));
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent;
+    li.appendChild(a);
+    list.appendChild(li);
+    anchors[h.id] = a;
+  });
+
+  // ---- active tracking ---------------------------------------------------
+  // The thumb spans every heading currently visible, so it grows over a range
+  // rather than hopping between single entries. When nothing is on screen we
+  // fall back to the last heading scrolled past.
+  var onScreen = new Set();
+  var lastPassed = heads[0].id;
+
+  function render() {
+    // Hidden on phones — offsetParent is null under display:none, and every
+    // offsetTop we would read is 0, so skip the work entirely.
+    if (nav.offsetParent === null) return;
+
+    var ids = onScreen.size ? heads.filter(function (h) { return onScreen.has(h.id); })
+                            : heads.filter(function (h) { return h.id === lastPassed; });
+    if (!ids.length) return;
+
+    var first = anchors[ids[0].id];
+    var last = anchors[ids[ids.length - 1].id];
+
+    heads.forEach(function (h) {
+      anchors[h.id].setAttribute('data-active', String(onScreen.size
+        ? onScreen.has(h.id)
+        : h.id === lastPassed));
+    });
+
+    nav.style.setProperty('--thumb-top', first.offsetTop + 'px');
+    nav.style.setProperty(
+      '--thumb-height',
+      (last.offsetTop + last.offsetHeight - first.offsetTop) + 'px'
+    );
+    nav.setAttribute('data-ready', 'true');
+    if (current) current.textContent = first.textContent;
+
+    // Keep the active entry visible inside a long rail.
+    if (rail.scrollHeight > rail.clientHeight) {
+      var top = first.offsetTop, bottom = last.offsetTop + last.offsetHeight;
+      if (top < rail.scrollTop) rail.scrollTo({ top: top - 8, behavior: 'smooth' });
+      else if (bottom > rail.scrollTop + rail.clientHeight) {
+        rail.scrollTo({ top: bottom - rail.clientHeight + 8, behavior: 'smooth' });
+      }
+    }
+  }
+
+  var obs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) onScreen.add(e.target.id);
+      else {
+        onScreen.delete(e.target.id);
+        if (e.boundingClientRect.top < 0) lastPassed = e.target.id;
+      }
+    });
+    render();
+  }, { rootMargin: '0px 0px -65% 0px', threshold: 0 });
+
+  heads.forEach(function (h) { obs.observe(h); });
+
+  // ---- responsive disclosure --------------------------------------------
+  // Docked beside the article it is always open; collapsed above the article
+  // it behaves as a real disclosure.
+  var docked = window.matchMedia('(min-width: 1120px)');
+  function sync() { if (docked.matches) details.open = true; }
+  docked.addEventListener('change', function () { details.open = docked.matches; });
+  sync();
+
+  // Heading offsets shift when prose finishes loading or the page reflows.
+  window.addEventListener('resize', render);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+  render();
+})();
+</script>

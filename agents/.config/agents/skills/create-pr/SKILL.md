@@ -20,7 +20,7 @@ Before changing Git state:
 1. Read the repository instructions and locate its pull request template. Use the repository template when one exists; use the fallback template below only when none exists.
 2. Inspect the current branch, working tree, staged and unstaged diffs, upstream, remote, and commits relative to the target branch.
 3. Identify the intended change. Do not stage or commit unrelated work.
-4. Check whether the current branch already has an open pull request. Never create a duplicate; if one exists, return its URL and state instead.
+4. Check whether the current branch already has an open pull request. Never create a duplicate; if one exists, return its URL and state instead. If the task produced new screenshots or videos, append them with `gh pr edit <number> --attach "<file>"`.
 5. Determine the base branch from repository conventions or the remote default. Do not assume `main` when the repository says otherwise.
 
 ## 2. Branch, commit, and push
@@ -44,7 +44,7 @@ Use evidence from the current task when it still applies to the exact diff. Othe
 - Prefer scoped checks such as affected, changed, or staged targets.
 - For a bug fix, confirm the original reproduction no longer fails.
 - For a behavioral feature, exercise the changed path.
-- For a UI change, verify the actual UI and capture screenshots or video when the repository requires them.
+- For a UI change, verify the actual UI and capture screenshots or video when the repository requires them. Save captures (png, jpg, gif, webp, mp4, mov, webm) outside the repository, next to the temporary body file. They are attached in step 6, never committed.
 - Never claim a check passed unless its successful result was observed.
 - If a required check cannot run, state `Not run` and the concrete reason in the PR body.
 
@@ -113,6 +113,19 @@ Write for reviewers:
 - Use tables only for real comparisons and Mermaid only for useful flows.
 - Do not hard-wrap paragraphs. Write each prose paragraph as one line and let GitHub soft-wrap it.
 
+Reference each capture by a path relative to the body file: `![After: empty state](./after.png)` for an image, or `./demo.mp4` alone on its own line for a video, which renders as a player and takes no alt text. `gh` rewrites these references to uploaded assets in step 6. Never hand-write `user-attachments` URLs.
+
+Put each capture in its own collapsed `<details>` block so captures do not take over the body. The `<summary>` is a short caption of what the capture shows. Keep a blank line after `</summary>` and before `</details>`, or GitHub does not render the Markdown inside:
+
+```markdown
+<details>
+<summary>After: empty state</summary>
+
+![After: empty state](./after.png)
+
+</details>
+```
+
 ## 6. Create the pull request
 
 Write commit and pull request bodies to files. Pass them with `git commit -F` and `gh pr create --body-file`; never inline a multiline body in a shell command or heredoc.
@@ -129,9 +142,11 @@ gh pr create --draft --base "<base>" --head "<branch>" --title "<title>" --body-
 
 Use the second form only when `--draft` was requested. Do not use `--fill`; the reviewed title and body are authoritative.
 
+Add `--attach "<file>"` once for every capture the body references (up to 50; requires push access). If the command exits non-zero but prints a URL, the pull request exists with some attachments missing. Do not create it again; attach the missing files with `gh pr edit <number> --attach "<file>"`.
+
 ## 7. Verify and report
 
-After creation, query the pull request and verify its URL, title, base branch, head branch, and draft state. Remove the temporary body file.
+After creation, query the pull request and verify its URL, title, base branch, head branch, and draft state. When media was attached, confirm the body has one `user-attachments/assets` URL per file, each inside its own `<details>` block, and no remaining local `./` media paths. Remove the temporary body and media files.
 
 Return:
 
