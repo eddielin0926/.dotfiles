@@ -56,6 +56,7 @@ export CUDA_CACHE_PATH="${XDG_CACHE_HOME}/nvidia/ComputeCache"
 
 # gnupg
 export GNUPGHOME="${XDG_DATA_HOME}/gnupg"
+[ -t 0 ] && export GPG_TTY="$(tty)"
 
 # less
 export LESSHISTFILE="${XDG_STATE_HOME}/less/history"
@@ -96,13 +97,19 @@ export AWS_SHARED_CREDENTIALS_FILE="${XDG_CONFIG_HOME}/aws/credentials"
 # bun
 export BUN_INSTALL="${XDG_DATA_HOME}/bun"
 export BUN_INSTALL_CACHE_DIR="${XDG_CACHE_HOME}/bun"
-export BUN_INSTALL_GLOBAL_DIR="${XDG_DATA_HOME}/bun/install/global"
+export BUN_INSTALL_GLOBAL_DIR="${XDG_DATA_HOME}/bun/global"
 export BUN_INSTALL_BIN="${XDG_BIN_HOME}"
+
+# codex
+export CODEX_HOME="${XDG_CONFIG_HOME}/codex"
+export CODEX_SQLITE_HOME="${XDG_STATE_HOME}/codex"
+mkdir -p "${CODEX_HOME}" "${CODEX_SQLITE_HOME}"
 
 # claude code
 export CLAUDE_CONFIG_DIR="${XDG_CONFIG_HOME}/claude"
 export CLAUDE_CODE_PLUGIN_CACHE_DIR="${XDG_DATA_HOME}/claude/plugins"
 export CLAUDE_CODE_DEBUG_LOGS_DIR="${XDG_STATE_HOME}/claude/debug"
+export CLAUDE_CODE_SUBAGENT_MODEL="opus"
 export CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION="false"
 export CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY="1"
 export CLAUDE_CODE_DISABLE_AUTO_MEMORY="1"
@@ -134,6 +141,20 @@ export PI_CONFIG_DIR=".config/omp"
 export RUSTUP_HOME="${XDG_DATA_HOME}/rustup"
 export CARGO_HOME="${XDG_DATA_HOME}/cargo"
 
+# azure-cli
+export AZURE_CONFIG_DIR="${XDG_CONFIG_HOME}/azure"
+export AZURE_EXTENSION_DIR="${XDG_DATA_HOME}/azure/cliextensions"
+export AZURE_LOGGING_LOG_DIR="${XDG_STATE_HOME}/azure/logs"
+mkdir -p "${AZURE_CONFIG_DIR}" "${AZURE_EXTENSION_DIR}" "${AZURE_LOGGING_LOG_DIR}"
+
+# pulumi
+export PULUMI_HOME="${XDG_DATA_HOME}/pulumi"
+mkdir -p "${PULUMI_HOME}"
+
+# modal
+export MODAL_CONFIG_PATH="${XDG_CONFIG_HOME}/modal/modal.toml"
+mkdir -p "${XDG_CONFIG_HOME}/modal"
+
 # PATH (no duplicates)
 path_prepend() {
   [ -d "$1" ] || return 0
@@ -149,5 +170,24 @@ path_prepend "${XDG_DATA_HOME}/fnm"
 path_prepend "${PNPM_HOME}/bin"
 path_prepend "${CARGO_HOME}/bin"
 path_prepend "${BUN_INSTALL}/bin"
+path_prepend "${HOME}/.opencode/bin"
 path_prepend "${XDG_BIN_HOME}"
 export PATH
+
+# Local environment fragments load last in lexical filename order.
+load_shell_env_fragments() {
+  if [ -n "${ZSH_VERSION:-}" ]; then
+    setopt local_options null_glob
+  fi
+
+  shell_env_dir="${XDG_CONFIG_HOME}/shell/env.d"
+  if [ -d "${shell_env_dir}" ]; then
+    for shell_env_file in "${shell_env_dir}"/*.env; do
+      [ -r "${shell_env_file}" ] || continue
+      . "${shell_env_file}"
+    done
+  fi
+  unset shell_env_file shell_env_dir
+}
+load_shell_env_fragments
+unset -f load_shell_env_fragments

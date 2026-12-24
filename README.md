@@ -54,6 +54,19 @@ agents ghostty git nvim opencode shell starship zsh
 stow --target="$HOME" worktrunk
 ```
 
+## Local environment
+
+Put secrets and machine-specific variables in `shell/.config/shell/env.d/*.env`. Git ignores these files. They load last, in filename order. Start from an example:
+
+```sh
+cd shell/.config/shell/env.d
+cp 10-secrets.env.example 10-secrets.env
+```
+
+## Commit signing
+
+The Git config signs all commits and tags. On a new machine, import the GPG key named in `user.signingKey` first, or commits fail.
+
 ## References
 
 - [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir-spec/latest/)

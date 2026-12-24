@@ -1,9 +1,16 @@
 .vscode/
+.plans/
 
 .env
 .env.*
 !.env.example
 
+shell/.config/shell/env.d/*.env
+
+# opencode background service config, holds a generated password
+opencode/.config/opencode/service*.json
+
+*.zwc
 zsh/.config/zsh/.zsh_history
 zsh/.config/zsh/.zcompdump*
 zsh/.config/zsh/.zsh_sessions/
