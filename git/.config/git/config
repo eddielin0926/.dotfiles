@@ -1,6 +1,13 @@
 [user]
     name = Eddie Lin
     email = eddielin0926@gmail.com
+    signingKey = F56D3D9E410C3A5F
+
+[commit]
+    gpgSign = true
+
+[tag]
+    gpgSign = true
 
 [init]
     defaultBranch = main
@@ -18,3 +25,9 @@
 
 [push]
     autoSetupRemote = true
+
+[url "git@github.com:illoca-com/"]
+    insteadOf = https://github.com/illoca-com/
+
+[submodule]
+    recurse = true
